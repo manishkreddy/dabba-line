@@ -2,121 +2,62 @@
 <html lang="en">
 <head>
 <meta charset="utf-8">
-<title>Dabba Line</title>
-<meta name="claude:search" content="Dabba Line is a tiffin sorting puzzle game set on a Mumbai railway platform. Players tap racks to stack four matching lunch tins into a carrier and load it on the right train, across 120 levels, a daily puzzle with a streak, and a timed rush hour mode. Bold yellow, red and teal matchbox-label art. Similar to water sort, ball sort and colour sort puzzles.">
-<meta name="description" content="A tiffin sorting puzzle. Stack four matching tins, catch the right train. 120 stops, a daily puzzle and a rush hour mode.">
+<title>Runaway Rickshaw</title>
+<meta name="claude:search" content="Runaway Rickshaw is a fast 3D downhill arcade game. Players steer an auto-rickshaw from the Himalayas to Goa, jump ramps, flip, smash fruit carts and dodge lorries, then spend coins on upgrades and new vehicles such as a taxi and a festival elephant. Bright low-poly 3D world. Similar to endless runner, sled and surfer games.">
+<meta name="description" content="Steer a runaway auto-rickshaw from the Himalayas to Goa. Jump, flip, smash and upgrade.">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<meta name="theme-color" content="#f7b718">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='12' fill='%23f7b718'/%3E%3Cpath d='M22 20c0-14 20-14 20 0' fill='none' stroke='%231d1512' stroke-width='4'/%3E%3Cg stroke='%231d1512' stroke-width='3'%3E%3Crect x='14' y='20' width='36' height='12' rx='4' fill='%23e2381f'/%3E%3Crect x='14' y='32' width='36' height='12' rx='4' fill='%230d7377'/%3E%3Crect x='14' y='44' width='36' height='12' rx='4' fill='%23ee6fa4'/%3E%3C/g%3E%3C/svg%3E">
+<meta name="theme-color" content="#2f7fd6">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Crect width='64' height='64' rx='14' fill='%232f7fd6'/%3E%3Cpath d='M10 24h38v22H10z' fill='%2316a34a'/%3E%3Cpath d='M8 14h38l8 14H8z' fill='%23ffc61a'/%3E%3Cpath d='M30 28h18l5 12H30z' fill='%23d9f1ff'/%3E%3Ccircle cx='18' cy='48' r='7'/%3E%3Ccircle cx='46' cy='48' r='7'/%3E%3C/svg%3E">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Mukta:wght@500;700;800&family=Yatra+One&display=swap">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;800&family=Lilita+One&display=swap">
 <link rel="stylesheet" href="style.css">
 </head>
-<body>
+<body data-screen="load">
+<canvas id="c" aria-label="Game view"></canvas>
 <svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
-  <clipPath id="tinclip"><path d="M5 3H95Q99 3 99 8V36Q99 45 89 45H11Q1 45 1 36V8Q1 3 5 3Z"/></clipPath>
-  <symbol id="tin" viewBox="0 0 100 46">
-    <path d="M5 2H95Q98.500 2 98.500 7V36Q98.500 44.500 89 44.500H11Q1.500 44.500 1.500 36V7Q1.500 2 5 2Z" fill="currentColor"/>
-    <g clip-path="url(#tinclip)"><path d="M78 0H100V46H70Q80 24 78 0Z" fill="#1d1512" opacity=".22"/><rect x="8" y="12" width="7" height="25" rx="3.500" fill="#fff" opacity=".6"/><rect y="1" width="100" height="8" fill="#e9eef0"/><rect x="72" y="1" width="28" height="8" fill="#a9b7bd"/></g>
-    <path d="M5 2H95Q98.500 2 98.500 7V36Q98.500 44.500 89 44.500H11Q1.500 44.500 1.500 36V7Q1.500 2 5 2Z M2 9.500H98" fill="none" stroke="#1d1512" stroke-width="2.600"/>
-  </symbol>
-  <symbol id="lid" viewBox="0 0 126 60">
-    <path d="M10 60V30Q10 24 16 24H36V14Q36 5 46 5H80Q90 5 90 14V24H110Q116 24 116 30V60" fill="none" stroke="#1d1512" stroke-width="10"/>
-    <path d="M10 60V30Q10 24 16 24H36V14Q36 5 46 5H80Q90 5 90 14V24H110Q116 24 116 30V60" fill="none" stroke="#dfe6e9" stroke-width="4.500"/>
-    <path d="M15 57Q15 38 34 38H92Q111 38 111 57Z" fill="#dfe6e9" stroke="#1d1512" stroke-width="2.600"/><path d="M84 40H92Q109 40 109 55H90Q92 46 84 40Z" fill="#a9b7bd"/>
-  </symbol>
-  <!-- painted marks, one per destination -->
-  <symbol id="m0" viewBox="0 0 24 24"><g fill="currentColor"><circle cx="12" cy="5.500" r="4.200"/><circle cx="18.200" cy="10" r="4.200"/><circle cx="15.800" cy="17.300" r="4.200"/><circle cx="8.200" cy="17.300" r="4.200"/><circle cx="5.800" cy="10" r="4.200"/></g><circle cx="12" cy="12" r="3" fill="#fff8e6"/></symbol>
-  <symbol id="m1" viewBox="0 0 24 24"><path d="M3 22V12a9 9 0 0 1 18 0V22H16V13a4 4 0 0 0-8 0V22Z" fill="currentColor"/></symbol>
-  <symbol id="m2" viewBox="0 0 24 24"><path d="M12 1L21.500 12 12 23 2.500 12Z" fill="currentColor"/></symbol>
-  <symbol id="m3" viewBox="0 0 24 24"><path d="M12 22C2 14 1 10 1.500 7.500 2.500 2 9.500 1 12 6.500 14.500 1 21.500 2 22.500 7.500 23 10 22 14 12 22Z" fill="currentColor"/></symbol>
-  <symbol id="m4" viewBox="0 0 24 24"><path d="M12 1Q22 9 18 17 16 21 13.300 21.500V23.500H10.700V21.500Q8 21 6 17 2 9 12 1Z" fill="currentColor"/></symbol>
-  <symbol id="m5" viewBox="0 0 24 24"><path d="M12 .8L15.300 8.200 23.300 9 17.300 14.400 19 22.300 12 18.200 5 22.300 6.700 14.400.7 9 8.700 8.200Z" fill="currentColor"/></symbol>
-  <symbol id="m6" viewBox="0 0 24 24"><path d="M1 12Q8 3 16 9L23 4.500V19.500L16 15Q8 21 1 12Z" fill="currentColor"/><circle cx="6.500" cy="11" r="1.500" fill="#fff8e6"/></symbol>
-  <symbol id="m7" viewBox="0 0 24 24"><path d="M16 1.500A11 11 0 1 0 22.500 17 9 9 0 0 1 16 1.500Z" fill="currentColor"/></symbol>
-  <symbol id="m8" viewBox="0 0 24 24"><circle cx="12" cy="12" r="7.500" fill="none" stroke="currentColor" stroke-width="6"/></symbol>
-  <symbol id="star" viewBox="0 0 24 24"><path d="M12 1.500L15.200 8.500 22.800 9.300 17.100 14.400 18.700 21.900 12 18 5.300 21.900 6.900 14.400 1.200 9.300 8.800 8.500Z" fill="var(--starfill,#f7b718)" stroke="#1d1512" stroke-width="1.700" stroke-linejoin="round"/></symbol>
-  <symbol id="i-back" viewBox="0 0 24 24"><path d="M15 4L7 12L15 20"/></symbol>
-  <symbol id="i-undo" viewBox="0 0 24 24"><path d="M8 4L3.500 8.500L8 13M4 8.500H14.500A5.500 5.500 0 0 1 14.500 19.500H8"/></symbol>
-  <symbol id="i-hint" viewBox="0 0 24 24"><path d="M9 17.500Q9 15 7.500 13.500A6.500 6.500 0 1 1 16.500 13.500Q15 15 15 17.500ZM9.500 21H14.500"/></symbol>
-  <symbol id="i-again" viewBox="0 0 24 24"><path d="M19.500 12A7.500 7.500 0 1 1 16.800 6.200M17.500 2V6.800H12.700"/></symbol>
-  <symbol id="i-sound" viewBox="0 0 24 24"><path d="M4 9.500H8L13 5V19L8 14.500H4ZM16.500 9Q18.500 12 16.500 15M19 6.500Q22.500 12 19 17.500"/></symbol>
-  <symbol id="i-mute" viewBox="0 0 24 24"><path d="M4 9.500H8L13 5V19L8 14.500H4ZM17 9.500L22 14.500M22 9.500L17 14.500"/></symbol>
+  <symbol id="coin" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#c97a06"/><circle cx="12" cy="11" r="10.500" fill="#ffc61a"/><circle cx="12" cy="11" r="6.500" fill="#f59e0b"/><path d="M9 7.500h6M9 10.300h6M9.500 7.500q5 0 4 2.800-.8 2-4 2l4 3.700" stroke="#fff3c4" stroke-width="1.500" fill="none"/></symbol>
+  <symbol id="tyre" viewBox="0 0 24 24"><circle cx="12" cy="12" r="11" fill="#1b2030"/><circle cx="12" cy="12" r="5.500" fill="#f1f5f9"/><circle cx="12" cy="12" r="2" fill="#1b2030"/></symbol>
 </defs></svg>
 
-<main id="home" class="screen" hidden>
-  <div class="label">
-    <h1>Dabba Line</h1>
-    <p class="hindi" lang="hi">डब्बा लाइन</p>
-    <p class="pitch">Stack four matching tiffins and put them on the right train.</p>
-    <div class="choices">
-      <button id="b-play" class="btn main"><b>Play</b><span id="play-note">Stop 1</span></button>
-      <button id="b-daily" class="btn"><b>Today’s dabba</b><span id="daily-note">New puzzle every day</span></button>
-      <button id="b-rush" class="btn"><b>Rush hour</b><span id="rush-note">Beat the clock</span></button>
-    </div>
-    <nav class="small"><button id="b-stops">All stops</button><button id="b-how">How to play</button><button id="b-settings">Settings</button></nav>
-  </div>
-  <div class="poster" id="poster" aria-hidden="true"></div>
+<div id="touch"></div>
+<section id="hud" aria-label="Run">
+  <div class="dist"><b id="h-dist">0</b><span>m</span></div>
+  <div id="h-hearts" role="img"></div>
+  <div class="right"><div class="coins"><svg><use href="#coin"/></svg><b id="h-coins">0</b></div><button id="b-pause" class="round" aria-label="Pause"><svg viewBox="0 0 24 24"><path d="M7 4h4v16H7zM14 4h4v16h-4z" fill="currentColor"/></svg></button></div>
+  <div id="h-mult"><b></b><i></i></div>
+  <div id="h-power"></div>
+  <button id="b-act" aria-label="Boost or flip"><span>Boost</span></button>
+</section>
+<div id="pop" aria-hidden="true"></div>
+<div id="tip" role="status"></div>
+<div id="toast" role="status"></div>
+
+<main id="home">
+  <header><div class="coins"><svg><use href="#coin"/></svg><b class="bank"></b></div><button id="b-sound" class="round" aria-label="Sound"></button></header>
+  <h1><span>Runaway</span><span>Rickshaw</span></h1>
+  <div class="dock"><p id="home-best"></p><button id="b-play" class="big">Play</button>
+    <nav><button id="b-garage">Garage<i></i></button><button id="b-missions">Missions</button><button id="b-gift">Daily gift<i></i></button></nav></div>
 </main>
 
-<main id="stops" class="screen" hidden>
-  <header class="bar"><button class="icon" data-go="home" aria-label="Back to home"><svg><use href="#i-back"/></svg></button><h2>All stops</h2><p id="star-total"></p></header>
-  <div id="stop-list"></div>
+<main id="garage">
+  <header><button class="round" data-home aria-label="Back"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><h2>Garage</h2><div class="coins"><svg><use href="#coin"/></svg><b class="bank"></b></div></header>
+  <div class="panel">
+    <div class="picker"><button id="r-prev" class="round" aria-label="Previous vehicle"><svg viewBox="0 0 24 24"><path d="M15 4L7 12l8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button><div><h3 id="r-name"></h3><p id="r-about"></p></div><button id="r-next" class="round" aria-label="Next vehicle"><svg viewBox="0 0 24 24"><path d="M9 4l8 8-8 8" fill="none" stroke="currentColor" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></svg></button></div>
+    <button id="r-buy" class="mid"></button><ul id="ups"></ul></div>
 </main>
 
-<main id="game" class="screen" hidden>
-  <div class="scene" id="scene">
-    <header class="bar"><button class="icon" id="g-back" aria-label="Leave this game"><svg><use href="#i-back"/></svg></button>
-      <h2 id="g-title"></h2><p id="g-count" aria-live="off"></p>
-      <button class="icon" id="g-sound" aria-label="Sound"><svg><use href="#i-sound"/></svg></button></header>
-    <div class="queue" id="queue"></div>
-    <div class="skyline" id="skyline" aria-hidden="true"></div>
-    <div class="train" id="train" aria-hidden="true"></div>
-  </div>
-  <div class="platform">
-    <p id="tip"></p>
-    <div id="stage" role="group" aria-label="Tiffin racks"></div>
-    <div class="tools" id="tools">
-      <button id="t-undo"><svg><use href="#i-undo"/></svg>Undo</button>
-      <button id="t-hint"><svg><use href="#i-hint"/></svg>Hint</button>
-      <button id="t-again"><svg><use href="#i-again"/></svg><span>Restart</span></button>
-    </div>
-  </div>
-</main>
+<dialog id="d-missions" aria-labelledby="t-m"><h2 id="t-m">Missions</h2><ul id="m-list"></ul><p>Finish one and it pays out at the end of your run, then a new one takes its place.</p><button class="mid" data-close>Close</button></dialog>
+<dialog id="d-gift" aria-labelledby="t-g"><h2 id="t-g">Daily gift</h2><ol id="g-days"></ol><p id="g-text"></p><button class="mid" id="g-claim"></button></dialog>
+<dialog id="d-pause" aria-labelledby="t-p"><h2 id="t-p">Paused</h2><ul class="keys"><li><b>Steer</b>Drag left or right, or use the arrow keys</li><li><b>Boost, or flip in the air</b>Swipe up, tap the round button, or press space</li><li><b>Slam down</b>Swipe down, or press the down arrow</li></ul><button class="mid" id="p-go">Keep going</button><div class="two"><button class="plain" id="p-sound"></button><button class="plain" id="p-quit">End this run</button></div></dialog>
+<dialog id="d-over" aria-labelledby="o-title"><h2 id="o-title"></h2><p class="score"><b id="o-dist"></b> m</p><p id="o-best"></p><ul id="o-list"></ul><div class="total"><svg><use href="#coin"/></svg><b id="o-coins"></b></div><button class="big" id="o-again">Again</button><div class="two"><button class="plain" id="o-garage">Garage</button><button class="plain" id="o-home">Home</button></div></dialog>
 
-<div id="toast" role="status" aria-live="polite"></div>
-
-<dialog id="d-win" aria-labelledby="win-title"><div class="ticket">
-  <h2 id="win-title"></h2><div class="stars" id="win-stars"></div><p id="win-text"></p>
-  <div class="row"><button class="btn main" id="win-next"></button><button class="btn" id="win-share">Copy result</button><button class="btn" id="win-again">Play again</button></div>
-</div></dialog>
-
-<dialog id="d-ask" aria-labelledby="ask-title"><div class="ticket">
-  <h2 id="ask-title"></h2><p id="ask-text"></p><div class="row"><button class="btn main" id="ask-yes"></button><button class="btn" id="ask-no"></button></div>
-</div></dialog>
-
-<dialog id="d-how" aria-labelledby="how-title"><div class="ticket">
-  <h2 id="how-title">How to play</h2>
-  <ul class="rules" id="rules"></ul>
-  <p>Keyboard: number keys pick a rack, U undoes, H hints, R restarts.</p>
-  <div class="row"><button class="btn main" data-close>Got it</button></div>
-</div></dialog>
-
-<dialog id="d-settings" aria-labelledby="set-title"><div class="ticket">
-  <h2 id="set-title">Settings</h2>
-  <div class="row"><button class="btn" id="s-sound"></button><button class="btn" id="s-reset">Erase my progress</button></div>
-  <p>Progress is saved in this browser only. To move it to another phone, copy your code here and paste it there.</p>
-  <div class="row"><button class="btn" id="s-copy">Copy my code</button></div>
-  <label for="s-code">Paste a code</label>
-  <div class="row"><input id="s-code" autocomplete="off" spellcheck="false"><button class="btn" id="s-load">Load</button></div>
-  <p id="s-msg" role="status"></p>
-  <div class="row"><button class="btn main" data-close>Done</button></div>
-</div></dialog>
-
-<noscript><p style="padding:24px">Dabba Line needs JavaScript to run.</p></noscript>
-<script src="engine.js"></script>
-<script src="levels.js"></script>
-<script src="art.js"></script>
-<script src="game.js"></script>
+<p id="fail" hidden>This game needs 3D graphics (WebGL), and this browser has them switched off. Try another browser or device.</p>
+<noscript><p id="fail">Runaway Rickshaw needs JavaScript to run.</p></noscript>
+<p id="loading">Starting the engine</p>
+<script src="vendor/three.js"></script>
+<script src="sim.js"></script>
+<script src="models.js"></script>
+<script src="view.js"></script>
+<script src="app.js"></script>
 </body>
 </html>

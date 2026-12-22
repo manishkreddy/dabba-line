@@ -1,0 +1,2 @@
+const http=require('http'),fs=require('fs'),path=require('path'),root=path.join(__dirname,'../site'),T={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
+exports.serve=port=>http.createServer((q,r)=>{const u=q.url.split('?')[0],f=path.join(root,u==='/'?'index.html':path.normalize(u));fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(d||'')})}).listen(port);

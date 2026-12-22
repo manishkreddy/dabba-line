@@ -1,61 +1,27 @@
-const {chromium}=require('playwright'),http=require('http'),fs=require('fs'),path=require('path'),A=require('assert');
-const root=path.join(__dirname,'../site'),out=process.argv[2],PART=process.argv[3],PORT=4600+(+process.argv[4]||0),E=require('../site/engine.js');const LV=[...fs.readFileSync(root+'/levels.js','utf8').matchAll(/'([^']+)'/g)].map(m=>m[1]);
-const T={'.html':'text/html','.js':'text/javascript','.css':'text/css'};
-(async()=>{const srv=http.createServer((q,r)=>{const u=q.url.split('?')[0];const f=path.join(root,u==='/'?'index.html':u);fs.readFile(f,(e,d)=>{r.writeHead(e?404:200,{'content-type':T[path.extname(f)]||'text/plain'});r.end(d||'')})}).listen(PORT);
-const b=await chromium.launch(),errs=[];const U=`http://localhost:${PORT}/`;
-const ctx=await b.newContext({viewport:{width:390,height:780},hasTouch:true});await ctx.grantPermissions(['clipboard-read','clipboard-write']);const p=await ctx.newPage();p.on('pageerror',e=>errs.push(e.stack));
-const racks=()=>p.locator('.rack'),txt=s=>p.locator(s).textContent(),sv=()=>p.evaluate(()=>JSON.parse(localStorage.getItem('dabba-line-1')));
-const run=async(path,tapit)=>{for(const [i,j] of path){for(const k of [i,j])tapit?await racks().nth(k).tap():await p.keyboard.press('1234567890-='[k])}};
-const step=(n)=>console.log('ok',n);
-const seed=async()=>{await p.goto(U);await p.evaluate(()=>{const o={v:1,best:{},daily:{},rush:0,muted:true};for(let i=0;i<120;i++)o.best[i]=[99,1];localStorage['dabba-line-1']=JSON.stringify(o)});await p.reload()};
-if(PART==='basics'){
-await p.goto(U);await p.locator('#b-play').tap();
-await p.waitForSelector('.rack.pulse');await p.waitForTimeout(200);A.equal(await p.locator('.rack.pulse').count(),2);await run(E.solve(E.decode(LV[0]).state,{weight:1}).path,true);
-await p.waitForSelector('#d-win[open]');await p.waitForTimeout(700);await p.screenshot({path:out+'/win.png'});A.equal(await p.locator('#win-stars svg:not(.none)').count(),3);
-await p.locator('#win-share').tap();await p.waitForTimeout(100);A.match(await p.evaluate(()=>navigator.clipboard.readText()),/stop 1\n★★★ in 6/);
-await p.locator('#win-next').tap();A.equal(await txt('#g-title'),'Stop 2');step('level 1 by touch, win, copy, next');
-// undo, illegal, resume after reload
-const P=E.solve(E.decode(LV[1]).state).path;await run(P.slice(0,3));A.match(await txt('#g-count'),/^3 moves/);await p.locator('#t-undo').tap();A.match(await txt('#g-count'),/^2 moves/);
-await p.reload();A.equal(await txt('#g-title'),'Stop 2');A.match(await txt('#g-count'),/^2 moves/);await run(P.slice(2));await p.waitForSelector('#d-win[open]');step('undo and resume after reload');
-await p.keyboard.press('Escape');await p.waitForTimeout(200);A.equal(await txt('#g-title'),'Stop 3');
-}
-if(PART.startsWith('levels')){const [lo,hi]=PART.slice(6).split('-').map(Number);await p.emulateMedia({reducedMotion:'reduce'});await seed();
-for(let i=lo;i<hi;i++){await p.evaluate(()=>location.hash='stops');await p.waitForFunction(()=>!document.getElementById('stops').hidden);await p.evaluate(i=>document.querySelector(`[data-level="${i}"]`).click(),i);await p.waitForFunction(n=>document.getElementById('g-title').textContent==='Stop '+n&&document.querySelector('.rack'),i+1);await run(E.solve(E.decode(LV[i]).state,{weight:1.2}).path);await p.waitForSelector('#d-win[open]',{timeout:4000})}
-const b1=(await sv()).best;for(let i=lo;i<hi;i++)A(b1[i][0]<99&&b1[i][1]>=2,'level '+(i+1));step(`levels ${lo+1} to ${hi} finished through the UI`)}
-if(PART==='daily'){await seed();
-// daily: half done survives playing a level; first result stands
-await p.goto(U+'#daily');const day=await p.evaluate(()=>{const d=new Date();return d.getFullYear()+'-'+String(d.getMonth()+1).padStart(2,'0')+'-'+String(d.getDate()).padStart(2,'0')});const g=E.daily(day);
-await run(g.path.slice(0,5));await p.goto(U+'#play');await run([E.legalMoves(E.decode(LV[119]).state)[0]]);await p.goto(U+'#daily');A.match(await txt('#g-count'),/^5 moves/);
-for(let k=5;k<g.path.length;k++){await run([g.path[k]]);if(k===12)await p.waitForTimeout(100),await p.screenshot({path:out+'/mid.png'})}
-await p.waitForSelector('#d-win[open]');const r1=(await sv()).daily[day];A.equal(r1[0],g.path.length);await p.locator('#win-again').click();
-await p.locator('#t-hint').click();A(await p.locator('.rack.pulse').count()===2);await run(g.path);await p.waitForSelector('#d-win[open]');A.equal(await p.locator('#win-stars svg:not(.none)').count(),2);A.deepEqual((await sv()).daily[day],r1);step('daily resume, hint caps stars, first result kept');
-await p.locator('#win-next').click();await p.waitForSelector('#home:not([hidden])');A.match(await txt('#daily-note'),/Delivered/);
-}
-if(PART==='dead'){await seed();
-// dead end: random play until hint reports it, rewind makes it solvable
-await p.goto(U+'#stops');let dead=0;for(let i=30;i<60&&!dead;i++){let s=E.decode(LV[i]).state,pa=[];for(let m=0;m<14;m++){const l=E.legalMoves(s);if(!l.length)break;const c=l[(i*7+m*5)%l.length];s=E.move(s,...c).state;pa.push(c)}
- if(E.solve(s,{weight:2}).status!=='dead'||E.legalMoves(s).every(m=>E.pointless(s,...m)))continue;dead=1;await p.evaluate(i=>document.querySelector(`[data-level="${i}"]`).click(),i);await p.waitForTimeout(200);await run(pa);await p.waitForTimeout(700);await p.locator('#t-hint').click();await p.waitForSelector('#d-ask[open]');await p.screenshot({path:out+'/dead.png'});await p.locator('#ask-yes').click();await p.waitForTimeout(200);await p.locator('#t-hint').click();A.equal(await p.locator('.rack.pulse').count(),2)}A(dead);step('dead end found, rewound, solvable again');
-}
-if(PART==='rush'){await seed();
-// rush
-await p.goto(U+'#rush');await p.waitForTimeout(300);const read=()=>p.evaluate(()=>{const D=['Dadar','Churchgate','Andheri','Bandra','Borivali','Kurla','Thane','Byculla','Vashi'];return [...document.querySelectorAll('.rack')].map(r=>{const l=r.getAttribute('aria-label').split(': ')[1];return l?l.split(', ').map(n=>D.indexOf(n)).reverse():[]})});
-for(let r=0;r<4;r++){const c=await read();const s={carts:c,caps:c.map(()=>4),order:null,sent:[]};await run(E.solve(s,{weight:2}).path);await p.waitForTimeout(2600)}
-const cnt=await txt('#g-count');A.match(cnt,/14 sent/);const sec=parseInt(cnt);A(sec>60);await p.waitForTimeout(1500);A(parseInt(await txt('#g-count'))<sec);A(await p.locator('#t-undo').isDisabled());
-await p.screenshot({path:out+'/rush.png'});for(let i=0;i<20;i++)await p.keyboard.press('r');await p.waitForSelector('#d-win[open]',{timeout:20000});A.equal((await sv()).rush,14);step('rush: 4 boards, clock keeps running, swaps cost time, ends');await p.keyboard.press('Escape');await p.waitForTimeout(200);A.match(await txt('#g-count'),/^60s|^59s/);
-}
-if(PART==='saves'){await seed();await p.evaluate(()=>{const o=JSON.parse(localStorage['dabba-line-1']);o.rush=14;localStorage['dabba-line-1']=JSON.stringify(o)});await p.reload();
-// codes
-await p.goto(U+'#home');await p.locator('#b-settings').click();await p.locator('#s-copy').click();await p.waitForTimeout(100);const code=await p.evaluate(()=>navigator.clipboard.readText());
-await p.locator('#s-reset').click();await p.locator('#ask-yes').click();A.equal(Object.keys((await sv()).best).length,0);
-await p.locator('#b-settings').click();for(const bad of ['zzz',Buffer.from('{"v":1,"best":{"3":["<b>",9],"999":[1,1]},"daily":{"x":[1,1]},"rush":-4}').toString('base64')]){await p.fill('#s-code',bad);await p.locator('#s-load').click()}
-A.deepEqual((await sv()).best,{});await p.fill('#s-code',code);await p.locator('#s-load').click();await p.screenshot({path:out+'/set.png'});A.equal(Object.keys((await sv()).best).length,120);A.equal((await sv()).rush,14);step('backup code round trip, junk rejected');
-// corrupted storage, blocked storage
-await p.evaluate(()=>localStorage.setItem('dabba-line-1','{"cur":{"level":2,"path":[[9,9],"x"]},"best":7}'));await p.goto(U+'#play');await p.reload();A.equal(await txt('#g-title'),'Stop 3');A.match(await txt('#g-count'),/^0/);
-const c2=await b.newContext({viewport:{width:320,height:568}});const q=await c2.newPage();q.on('pageerror',e=>errs.push(e.stack));await q.addInitScript(()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}));await q.goto(U);await q.locator('#b-play').click();A.equal(await q.evaluate(()=>document.documentElement.scrollWidth),320);step('corrupt and blocked storage');
-}
-if(PART==='views'){await seed();const c2=await b.newContext({viewport:{width:320,height:568}});const q=await c2.newPage();await q.goto(U);await q.screenshot({path:out+'/tiny.png'});await q.goto(U+'#play');await q.waitForTimeout(200);await q.locator('#g-back').click();await q.evaluate(()=>location.hash='daily');await q.waitForTimeout(300);await q.screenshot({path:out+'/tinyd.png'});
-const c3=await b.newContext({viewport:{width:844,height:390}});const l=await c3.newPage();await l.goto(U+'#daily');await l.waitForTimeout(300);await l.screenshot({path:out+'/land.png'});await l.goto(U+'#home');await l.waitForTimeout(200);await l.screenshot({path:out+'/landh.png'});
-const c4=await b.newContext({viewport:{width:1920,height:1000}});const w=await c4.newPage();await w.goto(U+'#daily');await w.waitForTimeout(300);await w.screenshot({path:out+'/wide.png'});
-await p.goto(U+'#home');await p.locator('#b-how').click();await p.waitForTimeout(300);await p.screenshot({path:out+'/how.png'});
-}
-A.deepEqual(errs,[]);console.log('PASSED '+PART);await b.close();srv.close()})().catch(e=>{console.error(e);process.exit(1)})
+/* Real browser tests. node tools/e2e.js <part> <port>, or all at once: sh tools/test.sh */
+const {chromium}=require('playwright'),{serve}=require('./serve.js'),A=require('assert'),[,,part,port]=process.argv,KEY='runaway-rickshaw-1';
+(async()=>{const s=serve(+port),b=await chromium.launch({args:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']}),U='http://localhost:'+port,err=[];
+const open=async(o={},init)=>{const c=await b.newContext({viewport:{width:390,height:700},...o}),p=await c.newPage();p.on('pageerror',e=>err.push(e.stack));if(init)await p.addInitScript(init);await p.goto(U);await p.waitForSelector('[data-screen=home]');return p};
+const sv=p=>p.evaluate(k=>JSON.parse(localStorage.getItem(k)),KEY),st=(p,f)=>p.evaluate(f);
+if(part==='touch'){const p=await open({hasTouch:true,isMobile:true});await p.tap('#b-play');await p.waitForTimeout(300);const c=await p.context().newCDPSession(p),T=(type,x,y)=>c.send('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x,y}]});
+ await T('touchStart',200,500);for(let x=200;x<=300;x+=20)await T('touchMove',x,500);await p.waitForTimeout(500);A(await st(p,()=>RR.S.p.x)>1.5,'drag right');for(let x=300;x>=60;x-=30)await T('touchMove',x,500);await p.waitForTimeout(700);A(await st(p,()=>RR.S.p.x)<-1.5,'drag left');await T('touchEnd');
+ await st(p,()=>{RR.S.p.meter=1;RR.S.p.air=false});await p.waitForFunction(()=>!RR.S.p.air);await T('touchStart',200,500);await T('touchMove',200,470);await T('touchMove',200,430);await p.waitForTimeout(150);A(await st(p,()=>RR.S.p.boost>0||RR.S.stats.flips>0||RR.S.p.flip!==null),'swipe up acts');await T('touchEnd');
+ await st(p,()=>{const P=RR.S.p;P.flip=null;P.y+=14;P.vy=2;P.air=true;P.airT=.3;P.hearts=9});await p.waitForTimeout(60);await T('touchStart',200,400);await T('touchMove',200,430);await T('touchMove',200,470);await p.waitForTimeout(60);A(await st(p,()=>RR.S.p.dived||!RR.S.p.air),'swipe down slams');await T('touchEnd');
+ await st(p,()=>{RR.S.p.meter=1;RR.S.p.boost=0;const f=RR.S.p;f.kite=0});await p.waitForFunction(()=>RR.S.over||!RR.S.p.air||RR.S.p.airT>.1);const n=await st(p,()=>RR.S.stats.boosts+(RR.S.p.flip!==null?1:0)+RR.S.stats.flips);await p.tap('#b-act');await p.waitForTimeout(80);A(await st(p,()=>RR.S.stats.boosts+(RR.S.p.flip!==null?1:0)+RR.S.stats.flips)>=n,'button')}
+if(part==='run'){const p=await open();await p.click('#b-play');await p.keyboard.down('ArrowRight');await p.waitForTimeout(700);A(await st(p,()=>RR.S.p.x)>1.5);await p.keyboard.up('ArrowRight');
+ await p.keyboard.press('Escape');await p.waitForSelector('#d-pause[open]');const d=await st(p,()=>RR.S.p.d);await p.waitForTimeout(400);A.equal(await st(p,()=>RR.S.p.d),d,'pause freezes');await p.keyboard.press('Escape');await p.waitForTimeout(400);A(await st(p,()=>RR.S.p.d)>d,'resumes');
+ await st(p,()=>{RR.S.stats.coins=77;RR.S.stats.flips=2;RR.S.stats.near=4;RR.S.stats.smash=30;RR.S.p.shield=0;RR.S.p.boost=0;RR.S.p.kite=0;const i=setInterval(()=>{const S=RR.S,q=S.p;if(S.over)return clearInterval(i);q.hearts=Math.min(q.hearts,1);q.inv=q.shield=q.boost=q.kite=0;if(!S.objs.some(o=>o.k==='bus'&&!o.hit&&o.d>q.d))S.objs.push({id:1e6,k:'bus',x:q.x,d:q.d+16,y:0,hit:false})},60)});
+ await p.waitForSelector('#d-over[open]',{timeout:15000});await p.waitForTimeout(900);const v=await sv(p),rs=await st(p,()=>[RR.S.stats.coins,Math.floor(RR.S.p.d),RR.S.stats.flips]);A.equal(v.runs,1);A.equal(v.best,rs[1]);const extra=120*(1+(rs[2]>=2?1:0)+(rs[1]>=600?1:0));A.equal(v.coins,rs[0]+extra,'coins and mission pay');A.equal(new Set(v.mis.map(m=>m.i)).size,3);A.match(await p.textContent('#o-coins'),new RegExp('^\\+'+v.coins+'$'));A.match(await p.textContent('#o-best'),/New best/);
+ await p.click('#o-again');await p.waitForTimeout(300);A.equal(await st(p,()=>RR.S.over),false);await p.keyboard.press('Escape');await p.click('#p-quit');await p.waitForSelector('#d-over[open]');A.equal((await sv(p)).runs,2);await p.click('#o-home');await p.waitForSelector('[data-screen=home]')
+ ;await p.click('#b-play');await st(p,()=>{RR.S.stats.coins=50});const w=(await sv(p)).coins;await st(p,()=>dispatchEvent(new Event('pagehide')));await st(p,()=>dispatchEvent(new Event('pagehide')));A((await sv(p)).coins-w>=50&&(await sv(p)).coins-w<400,'closing the tab banks once')}
+if(part==='shop'){const p=await open({viewport:{width:1280,height:800}});await p.click('#b-gift');await p.click('#g-claim');A.equal((await sv(p)).coins,100);A.equal(await p.textContent('#g-claim'),'Close');await p.click('#g-claim');await p.reload();await p.click('#b-gift');A.equal(await p.textContent('#g-claim'),'Close','no second gift');await p.click('#g-claim');
+ await p.click('#b-garage');await p.click('[data-up=magnet]');let v=await sv(p);A.equal(v.coins,40);A.equal(v.up.magnet,1);A(await p.isDisabled('[data-up=magnet]'));await st(p,()=>document.querySelector('[data-up=magnet]').click());A.equal((await sv(p)).coins,40);
+ await p.click('#r-next');A(await p.isDisabled('#r-buy'));await st(p,()=>{RR.save.coins=60000});await p.click('#r-next');await p.click('#r-buy');v=await sv(p);A.equal(v.ride,'lorry');A.equal(v.coins,56000);
+ for(const k of ['armour','boost','wings','magnet','luck'])while(!await p.isDisabled(`[data-up=${k}]`))await p.click(`[data-up=${k}]`);v=await sv(p);A.deepEqual(v.up,{armour:3,boost:6,wings:6,magnet:6,luck:6});A(v.coins>=0);await p.reload();await p.click('#b-play');A.equal(await st(p,()=>RR.S.maxHearts),6);
+ // gift streak over days
+ const q=await open();for(const [day,n,want] of [[1,3,300],[2,3,100],[1,7,100]]){await q.evaluate(([k,day,n])=>{const d=new Date();d.setDate(d.getDate()-day);const key=`${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;localStorage.setItem(k,JSON.stringify({coins:0,gift:{day:key,n}}))},[KEY,day,n]);await q.reload();await q.click('#b-gift');await q.click('#g-claim');A.equal((await sv(q)).coins,want)}}
+if(part==='saves'){for(const bad of ['{{','7','null','{"coins":-5,"best":"x","up":{"boost":99},"own":["jet"],"ride":"jet","mis":[{"i":99},{"i":1},{"i":1}],"gift":{"day":"<b>"}}']){const p=await open();await p.evaluate(([k,v])=>localStorage.setItem(k,v),[KEY,bad]);await p.reload();await p.waitForSelector('[data-screen=home]');A.deepEqual(await st(p,()=>[RR.save.coins,RR.save.best,RR.save.ride,RR.save.up.boost,RR.save.mis.length,new Set(RR.save.mis.map(m=>m.i)).size]),[0,0,'auto',0,3,3]);await p.close()}
+ const q=await open({viewport:{width:320,height:568}},()=>Object.defineProperty(window,'localStorage',{get(){throw Error('blocked')}}));await q.click('#b-missions');await q.click('#d-missions [data-close]');await q.click('#b-play');await q.waitForTimeout(300);A.equal(await st(q,()=>document.documentElement.scrollWidth),320);
+ const g=await b.newPage();await g.addInitScript(()=>{HTMLCanvasElement.prototype.getContext=()=>null});await g.goto(U);await g.waitForTimeout(300);A(await g.isVisible('#fail'),'clear message without WebGL')}
+if(part==='long'){const p=await open({viewport:{width:320,height:240}});await p.click('#b-play');const r=await st(p,async()=>{const S=RR.S,v=RR.view;let m=0,mem=[];for(let f=0;f<1500;f++){for(let i=0;i<8;i++){const n=S.rows.find(w=>w.d>S.p.d);S.p.hearts=2;S.step(1/120,{to:n?Sim.LANES[n.lane]:0});if(i==0&&f%9==0)S.act()}S.events.length=0;v.draw(S,1/15,500);m=Math.max(m,v.gl.info.render.triangles);if(f%300==299)mem.push(v.gl.info.memory.geometries)}return{d:S.p.d,objs:S.objs.length,chunks:v.chunks.size,tri:m,calls:v.gl.info.render.calls,mem}});console.log(r);A(r.objs<700&&r.chunks<12&&r.mem.at(-1)<=r.mem[1]+3,'no leak')}
+A.deepEqual(err,[]);console.log('PASSED',part);await b.close();s.close()})().catch(e=>{console.error('FAILED',part,e);process.exit(1)});
